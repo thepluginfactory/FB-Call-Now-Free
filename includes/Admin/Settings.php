@@ -268,7 +268,10 @@ class Settings {
         if (preg_match('/^\+1-\d{3}-\d{3}-\d{4}$/', $phone)) {
             $sanitized['phone_number'] = $phone;
         } else {
-            $sanitized['phone_number'] = '';
+            // A typo keeps the saved number, so the live button doesn't vanish (CR277).
+            // An empty field (cleared on purpose) still saves empty.
+            $previous = get_option('fbcn_basic_settings', array());
+            $sanitized['phone_number'] = ($phone !== '' && is_array($previous)) ? (string) ($previous['phone_number'] ?? '') : '';
             add_settings_error('fbcn_basic_settings', 'invalid_phone', __('Invalid phone number format. Please use +1-XXX-XXX-XXXX format.', 'fb-call-now'));
         }
         
