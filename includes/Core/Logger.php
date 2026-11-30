@@ -241,7 +241,12 @@ class Logger {
         // Read backwards
         $position = ftell($handle);
         $line = '';
-        
+
+        // The file's own trailing newline is not an empty line (it was counting toward the limit)
+        if ($position >= 0 && fgetc($handle) === "\n") {
+            $position--;
+        }
+
         // Down to and including byte 0 (the first character was being dropped)
         while ($position >= 0 && $line_count < $lines) {
             fseek($handle, $position);
