@@ -66,7 +66,7 @@ class DebugLog {
                 <form method="post" action="<?php echo admin_url('admin-post.php'); ?>" style="display: inline;">
                     <?php wp_nonce_field('fbcn_clear_log', 'fbcn_clear_log_nonce'); ?>
                     <input type="hidden" name="action" value="fbcn_clear_log" />
-                    <button type="submit" class="button button-secondary" onclick="return confirm('<?php _e('Are you sure you want to clear the debug log?', 'fb-call-now'); ?>');">
+                    <button type="submit" class="button button-secondary" onclick="return confirm('<?php echo esc_attr(esc_js(__('Are you sure you want to clear the debug log?', 'fb-call-now'))); ?>');">
                         <?php _e('Clear Log', 'fb-call-now'); ?>
                     </button>
                 </form>
@@ -75,7 +75,7 @@ class DebugLog {
                     <?php _e('Refresh', 'fb-call-now'); ?>
                 </button>
                 
-                <button type="button" class="button button-secondary" onclick="fbcnCopyLog();" data-copied-text="<?php _e('Copied!', 'fb-call-now'); ?>">
+                <button type="button" class="button button-secondary" onclick="fbcnCopyLog();" data-copied-text="<?php esc_attr_e('Copied!', 'fb-call-now'); ?>">
                     <?php _e('Copy Log', 'fb-call-now'); ?>
                 </button>
             </div>
