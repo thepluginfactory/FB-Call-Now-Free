@@ -173,6 +173,10 @@ class Logger {
     /**
      * Move an old public uploads/fb-call-now.log into the private log, whether or not logging
      * is on, and delete it (run once from Upgrade)
+     *
+     * The old log had no size cap and can be hundreds of MB, so only its newest part (whole
+     * lines, up to the cap) is carried over, read from the end of the file; it is never loaded
+     * whole, which fataled past memory_limit on every request (CR470).
      */
     public static function secure_legacy_log() {
         $upload_dir = wp_upload_dir();
@@ -182,10 +186,44 @@ class Logger {
         }
         $log_file = self::get_log_file_path();
         if (self::ensure_log_dir(dirname($log_file))) {
-            self::ensure_guard($log_file);
-            file_put_contents($log_file, (string) file_get_contents($legacy), FILE_APPEND | LOCK_EX);
+            $tail = self::read_legacy_tail($legacy, self::MAX_BYTES - strlen(self::GUARD));
+            if ($tail !== '') {
+                // Same cap as write_log: roll the current log over rather than grow past it
+                clearstatcache(true, $log_file);
+                if (file_exists($log_file) && filesize($log_file) + strlen($tail) > self::MAX_BYTES) {
+                    @rename($log_file, self::get_old_log_file_path());
+                }
+                self::ensure_guard($log_file);
+                file_put_contents($log_file, $tail, FILE_APPEND | LOCK_EX);
+            }
         }
         @unlink($legacy);
+    }
+
+    /**
+     * The last $max_bytes of a file, starting at a whole line
+     *
+     * @param string $file      File path
+     * @param int    $max_bytes Most bytes to read
+     * @return string
+     */
+    private static function read_legacy_tail(string $file, int $max_bytes) {
+        $handle = @fopen($file, 'rb');
+        if (!$handle) {
+            return '';
+        }
+        clearstatcache(true, $file);
+        $size = (int) @filesize($file);
+        $offset = max(0, $size - $max_bytes);
+        $tail = (string) stream_get_contents($handle, $max_bytes, $offset);
+        fclose($handle);
+
+        // Started mid-file: drop the cut-off first line
+        if ($offset > 0) {
+            $newline = strpos($tail, "\n");
+            $tail = $newline === false ? '' : substr($tail, $newline + 1);
+        }
+        return $tail;
     }
     
     /**
