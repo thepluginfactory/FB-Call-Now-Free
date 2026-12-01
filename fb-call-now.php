@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: FB Call Now
- * Description: Renders a floating circular "Call Now" button on the front end, which dials a user-configured telephone number when clicked. Includes both Basic and Pro visibility controls.
- * Version: 4.1.77
+ * Description: Renders a floating circular "Call Now" button on the front end, which dials a user-configured telephone number when clicked. Schedule, device and font controls are built in.
+ * Version: 4.2.0
  * Author: thepluginfactory.com
  * Author URI: https://thepluginfactory.com
  * Text Domain: fb-call-now
@@ -11,7 +11,7 @@
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Requires at least: 5.8
  * Tested up to: 6.3
- * Requires PHP:
+ * Requires PHP: 7.4
  */
 
 // Prevent direct access
@@ -20,11 +20,17 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('FBCN_VERSION', '4.1.77');
+define('FBCN_VERSION', '4.2.0');
 define('FBCN_PLUGIN_FILE', __FILE__);
 define('FBCN_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('FBCN_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('FBCN_PLUGIN_BASENAME', plugin_basename(__FILE__));
+
+// One plugin, not Free + Pro (John 2026-12-01): the schedule, device and font
+// controls are always on, as they were in 3.0.1. The separate Pro add-on is retired.
+if (!defined('FBCN_PRO_ACTIVE')) {
+    define('FBCN_PRO_ACTIVE', true);
+}
 
 // Autoloader
 require_once FBCN_PLUGIN_DIR . 'vendor/autoload.php';

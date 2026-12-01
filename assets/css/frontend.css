@@ -1,108 +1,145 @@
 /**
  * FB Call Now - Frontend Styles with Scroll Animation
- * Version: 3.0.1
+ * The 3.0.1 button look, kept on purpose in 4.2.0 (John 2026-12-01).
  */
 
-/* Base call button styles */
 /* Base call button styles */
 .fbcn-call-button {
     position: fixed;
     z-index: 9999;
-    display: inline-flex;
-    /* Modern Flexbox */
-    align-items: center;
-    justify-content: center;
-    gap: 0;
-    /* Space between icon and text */
-    padding: 14px 20px;
-    border-radius: 34px;
-    /* Modern "SaaS" radius, not full pill */
+    display: inline-block;
+    padding: 12px 20px;
+    border-radius: 50px;
     text-decoration: none;
-    font-weight: 400;
-    font-family: inherit;
-    /* Use website default font */
-    /* Slightly bolder */
-    font-size: 16px;
-    line-height: 1;
+    font-weight: normal;
+    font-size: 20px;
+    line-height: 1.2;
     text-align: center;
     cursor: pointer;
-    /* Smooth Transitions for morphing */
-    transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-    /* Softer shadow */
+    /* Split transitions for better control */
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1), 
+                height 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+                border-radius 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+                padding 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+                box-shadow 0.3s ease;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
     border: none;
     white-space: nowrap;
     user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    overflow: hidden;
+    /* Responsive min-width will be set in media queries */
     box-sizing: border-box;
-    /* Initial width auto */
-    width: auto;
-    max-width: 300px;
-    /* Safety */
 }
 
 /* Text and icon styles */
 .fbcn-button-text {
     display: inline-block;
+    transition: opacity 0.25s ease, transform 0.25s ease;
     opacity: 1;
-    max-width: 200px;
-    /* Allow text */
-    transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+    transform: translateX(0);
 }
 
 .fbcn-button-icon {
-    position: static;
-    /* Normal flow */
-    transform: scale(0);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0);
     opacity: 0;
-    margin: 0;
-    max-width: 0;
-    /* Hidden initially */
-    width: auto;
-    overflow: hidden;
-    /* Prevent text spill */
-    font-size: 18px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    order: -1;
-    transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    font-size: 16px; /* Default desktop size */
+    line-height: 1;
 }
 
 /* Scrolled state - transforms button into circle with icon */
 .fbcn-call-button.scrolled {
-    /* Circle Shape */
-    border-radius: 50% !important;
-    width: 56px !important;
-    /* Fixed dimension */
-    height: 56px !important;
-    padding: 0 !important;
-    gap: 0 !important;
-    /* Remove gap so icon centers */
-    justify-content: center;
+    border-radius: 50%;
+    /* Padding will be handled by responsive media queries */
 }
 
-/* Hide text when scrolled */
+/* For right-positioned buttons, we need to adjust to keep the right edge in place */
+.fbcn-call-button.fbcn-right {
+    /* This will be overridden by inline styles, but provides a base */
+    right: 20px;
+}
+
+.fbcn-call-button.fbcn-left {
+    /* This will be overridden by inline styles, but provides a base */
+    left: 20px;
+}
+
+/* Hide text and show icon when scrolled */
 .fbcn-call-button.scrolled .fbcn-button-text {
     opacity: 0;
-    max-width: 0;
-    /* Collapse width */
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
+    transform: translateX(-20px);
+    transition-delay: 0s;
 }
 
 .fbcn-call-button.scrolled .fbcn-button-icon {
-    /* Icon visible on scroll */
-    transform: scale(1.1);
     opacity: 1;
-    max-width: 40px;
-    /* Allow width */
+    transform: translate(-50%, -50%) scale(1);
+    transition-delay: 0.25s;
+}
+
+/* Reverse delays when not scrolled for smooth reopening */
+.fbcn-call-button:not(.scrolled) .fbcn-button-text {
+    transition-delay: 0.25s;
+}
+
+.fbcn-call-button:not(.scrolled) .fbcn-button-icon {
+    transition-delay: 0s;
+}
+
+/* Control transition timing for smooth reverse animation */
+.fbcn-call-button:not(.scrolled) {
+    /* Delay width/height changes to let border-radius expand first */
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.1s, 
+                height 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.1s,
+                border-radius 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+                padding 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.1s,
+                box-shadow 0.3s ease;
+}
+
+.fbcn-call-button.scrolled {
+    /* No delay when contracting to circle */
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1), 
+                height 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+                border-radius 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+                padding 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+                box-shadow 0.3s ease;
 }
 
 /* Hover and focus states */
-.fbcn-call-button:hover {
+.fbcn-call-button:hover,
+.fbcn-call-button:focus {
+    text-decoration: none;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    outline: none;
+}
+
+/* Hover state for non-scrolled button */
+.fbcn-call-button:not(.scrolled):hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+}
+
+/* Hover state for scrolled button */
+.fbcn-call-button.scrolled:hover {
+    transform: scale(1.1);
+}
+
+/* Active state */
+.fbcn-call-button:active {
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+}
+
+.fbcn-call-button:not(.scrolled):active {
+    transform: translateY(0);
+}
+
+.fbcn-call-button.scrolled:active {
+    transform: scale(1);
 }
 
 /* Debug mode styles */
@@ -129,13 +166,13 @@
         align-items: center;
         justify-content: center;
         font-size: 20px;
-        padding: 12px 16px;
+        padding: 12px 20px;
         /* Set explicit width for smooth transition */
         width: auto;
         min-width: 48px;
         min-height: 48px;
     }
-
+    
     .fbcn-call-button.fbcn-show-desktop.scrolled {
         padding: 12px !important;
         width: 48px !important;
@@ -150,20 +187,20 @@
         align-items: center;
         justify-content: center;
         font-size: 18px;
-        padding: 10px 14px;
+        padding: 10px 18px;
         /* Set explicit width for smooth transition */
         width: auto;
         min-width: 42px;
         min-height: 42px;
     }
-
+    
     .fbcn-call-button.fbcn-show-tablet.scrolled {
         /* Perfect circle: equal padding on all sides */
         padding: 11px !important;
         width: 42px !important;
         height: 42px !important;
     }
-
+    
     /* Tablet icon size */
     .fbcn-call-button.fbcn-show-tablet .fbcn-button-icon {
         font-size: 14px;
@@ -177,20 +214,20 @@
         align-items: center;
         justify-content: center;
         font-size: 16px;
-        padding: 8px 12px;
+        padding: 8px 14px;
         /* Set explicit width for smooth transition */
         width: auto;
         min-width: 40px;
         min-height: 40px;
     }
-
+    
     .fbcn-call-button.fbcn-show-mobile.scrolled {
         /* Perfect circle: equal padding on all sides */
         padding: 10px !important;
         width: 40px !important;
         height: 40px !important;
     }
-
+    
     /* Mobile icon size */
     .fbcn-call-button.fbcn-show-mobile .fbcn-button-icon {
         font-size: 12px;
@@ -231,12 +268,12 @@
     .fbcn-call-button {
         transition: none;
     }
-
+    
     .fbcn-button-text,
     .fbcn-button-icon {
         transition: none;
     }
-
+    
     .fbcn-call-button:hover,
     .fbcn-call-button:focus {
         transform: none;
@@ -431,19 +468,19 @@
         width: 95%;
         margin: 10px;
     }
-
+    
     .fbcn-modal-header {
         padding: 15px;
     }
-
+    
     .fbcn-modal-body {
         padding: 20px 15px;
     }
-
+    
     .fbcn-phone-number {
         font-size: 20px;
     }
-
+    
     .fbcn-modal-icon {
         font-size: 30px;
     }
@@ -454,7 +491,7 @@
     .fbcn-modal-content {
         border: 2px solid #000;
     }
-
+    
     .fbcn-copy-button {
         border: 2px solid currentColor;
     }
@@ -462,12 +499,11 @@
 
 /* Reduced motion support for modal */
 @media (prefers-reduced-motion: reduce) {
-
     .fbcn-modal-overlay,
     .fbcn-modal-content {
         transition: none;
     }
-
+    
     .fbcn-copy-button:hover {
         transform: none;
     }
