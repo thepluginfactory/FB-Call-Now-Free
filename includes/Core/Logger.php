@@ -32,6 +32,11 @@ class Logger {
     const MAX_BYTES = 1048576;
 
     /**
+     * Lock file in the log folder, held while appending and rolling over (CR471)
+     */
+    const LOCK_FILE = 'debug.lock';
+
+    /**
      * Lines already written in this request, so checks that run twice per page view
      * (should_display_button on enqueue and in the footer) are logged once
      */
@@ -84,14 +89,37 @@ class Logger {
         $timestamp = current_time('Y-m-d H:i:s');
         $log_entry = sprintf("[%s] %s: %s\n", $timestamp, $level, $message);
 
-        // Size cap: roll the full log over to one old file
-        clearstatcache(true, $log_file);
-        if (file_exists($log_file) && filesize($log_file) + strlen($log_entry) > self::MAX_BYTES) {
-            @rename($log_file, self::get_old_log_file_path());
+        self::append($log_file, $log_entry);
+    }
+
+    /**
+     * Append to the log, rolling it over to one old file past the size cap
+     *
+     * The size check, rename, guard and append all run under one lock, so two requests at the
+     * cap can't both roll over: the second would move the first one's new near-empty log over
+     * debug-old.php and lose the full old log (CR471). Inside the lock the size is read fresh,
+     * so a request that waited sees the already rolled-over log and just appends.
+     *
+     * @param string $log_file Log file path
+     * @param string $text     Text to append
+     */
+    private static function append(string $log_file, string $text) {
+        $lock = @fopen(dirname($log_file) . '/' . self::LOCK_FILE, 'c');
+        if ($lock) {
+            flock($lock, LOCK_EX);
         }
 
+        clearstatcache(true, $log_file);
+        if (file_exists($log_file) && filesize($log_file) + strlen($text) > self::MAX_BYTES) {
+            @rename($log_file, self::get_old_log_file_path());
+        }
         self::ensure_guard($log_file);
-        file_put_contents($log_file, $log_entry, FILE_APPEND | LOCK_EX);
+        file_put_contents($log_file, $text, FILE_APPEND | LOCK_EX);
+
+        if ($lock) {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
     }
 
     /**
@@ -188,13 +216,8 @@ class Logger {
         if (self::ensure_log_dir(dirname($log_file))) {
             $tail = self::read_legacy_tail($legacy, self::MAX_BYTES - strlen(self::GUARD));
             if ($tail !== '') {
-                // Same cap as write_log: roll the current log over rather than grow past it
-                clearstatcache(true, $log_file);
-                if (file_exists($log_file) && filesize($log_file) + strlen($tail) > self::MAX_BYTES) {
-                    @rename($log_file, self::get_old_log_file_path());
-                }
-                self::ensure_guard($log_file);
-                file_put_contents($log_file, $tail, FILE_APPEND | LOCK_EX);
+                // Same cap and lock as write_log: roll the current log over rather than grow past it
+                self::append($log_file, $tail);
             }
         }
         @unlink($legacy);

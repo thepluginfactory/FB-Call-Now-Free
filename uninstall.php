@@ -68,7 +68,7 @@ function fbcn_cleanup_plugin_data() {
     $log_key = (string) get_option('fbcn_log_dir_key', '');
     if (preg_match('/^[A-Za-z0-9]{20,}$/', $log_key)) {
         $log_dir = trailingslashit($upload_dir['basedir']) . 'fbcn-logs-' . $log_key;
-        foreach (array('debug.php', 'debug-old.php', '.htaccess', 'index.php') as $f) {
+        foreach (array('debug.php', 'debug-old.php', 'debug.lock', '.htaccess', 'index.php') as $f) {
             if (file_exists($log_dir . '/' . $f)) {
                 unlink($log_dir . '/' . $f);
             }
