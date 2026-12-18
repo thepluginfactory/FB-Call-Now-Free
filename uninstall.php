@@ -86,11 +86,12 @@ function fbcn_cleanup_plugin_data() {
     // Force database cleanup
     global $wpdb;
     
-    // Remove any custom database entries (if any were created)
+    // Remove any custom database entries (if any were created). The '_' is escaped: in LIKE it
+    // matches any character, which would also delete other plugins' 'fbcnx...' options (CR665)
     $wpdb->query(
         $wpdb->prepare(
             "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-            'fbcn_%'
+            $wpdb->esc_like('fbcn_') . '%'
         )
     );
     
