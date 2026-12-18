@@ -75,7 +75,7 @@ class DebugLog {
                     <?php _e('Refresh', 'fb-call-now'); ?>
                 </button>
                 
-                <button type="button" class="button button-secondary" onclick="fbcnCopyLog();" data-copied-text="<?php esc_attr_e('Copied!', 'fb-call-now'); ?>">
+                <button type="button" class="button button-secondary fbcn-copy-log" onclick="fbcnCopyLog(event);" data-copied-text="<?php esc_attr_e('Copied!', 'fb-call-now'); ?>">
                     <?php _e('Copy Log', 'fb-call-now'); ?>
                 </button>
             </div>

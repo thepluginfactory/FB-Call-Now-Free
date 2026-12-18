@@ -477,8 +477,10 @@
             document.execCommand('copy');
             document.body.removeChild(textArea);
 
-            // Show temporary feedback
-            const button = event.target;
+            // Show temporary feedback. The button passes its click event; without one, find the
+            // button itself instead of throwing on event.target (CR664)
+            const button = (event && (event.currentTarget || event.target)) || document.querySelector('.fbcn-copy-log');
+            if (!button) return;
             const originalText = button.textContent;
             button.textContent = button.getAttribute('data-copied-text') || 'Copied!';
             setTimeout(() => {
