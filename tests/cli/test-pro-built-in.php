@@ -36,7 +36,15 @@ namespace {
     function plugin_dir_path($f) { return dirname($f) . '/'; }
     function plugin_dir_url($f) { return 'http://x/'; }
     function plugin_basename($f) { return basename(dirname($f)) . '/' . basename($f); }
-    function wp_date($format) { return $format === 'l' ? $GLOBALS['fbcn_day'] : $GLOBALS['fbcn_time']; }
+    function wp_date($format) {
+        if ($format === 'l') {
+            return $GLOBALS['fbcn_day'];
+        }
+        if ($format === 'w') { // numeric weekday, used by the day check since CR660
+            return (string) array_search($GLOBALS['fbcn_day'], array('Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'), true);
+        }
+        return $GLOBALS['fbcn_time'];
+    }
     function current_time($format) { return date($format); }
     function wp_upload_dir() { return array('basedir' => $GLOBALS['uploads'], 'baseurl' => 'http://x/wp-content/uploads'); }
     function trailingslashit($s) { return rtrim($s, '/') . '/'; }

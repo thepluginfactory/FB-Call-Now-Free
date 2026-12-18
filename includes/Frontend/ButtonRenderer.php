@@ -224,8 +224,11 @@ class ButtonRenderer {
             $days_visible = array('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday');
         }
         
-        // Get current day of week in lowercase
-        $current_day = strtolower(wp_date('l'));
+        // Current day of week as the saved day key. wp_date('l') is translated into the site
+        // language ('Montag', 'lundi'), so use the numeric weekday (0 = Sunday, site timezone),
+        // which is never translated (CR660)
+        $day_keys = array('sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday');
+        $current_day = $day_keys[(int) wp_date('w')];
         
         // Check if current day is in the allowed days array
         $is_visible = in_array($current_day, $days_visible);
