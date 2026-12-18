@@ -228,7 +228,17 @@ class ButtonRenderer {
         // language ('Montag', 'lundi'), so use the numeric weekday (0 = Sunday, site timezone),
         // which is never translated (CR660)
         $day_keys = array('sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday');
-        $current_day = $day_keys[(int) wp_date('w')];
+        $day_index = (int) wp_date('w');
+
+        // A window that runs past midnight (e.g. 18:00-02:00) belongs to the day it started:
+        // before its end time, the hours after midnight are checked against yesterday (CR661)
+        $start_minutes = $this->time_to_minutes($pro_settings['start_time'] ?? '00:00');
+        $end_minutes = $this->time_to_minutes($pro_settings['end_time'] ?? '24:00');
+        if ($start_minutes > $end_minutes && $this->time_to_minutes(wp_date('H:i')) < $end_minutes) {
+            $day_index = ($day_index + 6) % 7;
+        }
+
+        $current_day = $day_keys[$day_index];
         
         // Check if current day is in the allowed days array
         $is_visible = in_array($current_day, $days_visible);
