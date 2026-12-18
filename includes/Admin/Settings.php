@@ -372,7 +372,28 @@ class Settings {
                 $sanitized['end_time'] = '24:00';
             }
         }
-        
+
+        // End is exclusive, so a window that starts and ends at the same hour is empty and would
+        // hide the button all day (with or without wrap). Refuse it and keep the saved window (CR666).
+        if ($sanitized['start_time'] === $sanitized['end_time']) {
+            add_settings_error('fbcn_pro_settings', 'empty_time_window', __('Start time and end time cannot be the same: the button would never show. Your previous time window was kept. For all day, use 00:00 to 24:00 (end of day).', 'fb-call-now'));
+            $previous = get_option('fbcn_pro_settings', array());
+            $previous = is_array($previous) ? $previous : array();
+            $prev_start = (string) ($previous['start_time'] ?? '');
+            $prev_end = (string) ($previous['end_time'] ?? '');
+            if (preg_match('/^([0-1][0-9]|2[0-3]):00$/', $prev_start)
+                && preg_match('/^(([0-1][0-9]|2[0-3]):00|24:00)$/', $prev_end)
+                && $prev_start !== $prev_end) {
+                $sanitized['start_time'] = $prev_start;
+                $sanitized['end_time'] = $prev_end;
+                $sanitized['wrap_to_next_day'] = !empty($previous['wrap_to_next_day']);
+            } else {
+                $sanitized['start_time'] = '00:00';
+                $sanitized['end_time'] = '24:00';
+                $sanitized['wrap_to_next_day'] = false;
+            }
+        }
+
         return $sanitized;
     }
     

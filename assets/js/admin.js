@@ -323,6 +323,13 @@
             return false;
         }
 
+        // Same start and end hour is an empty window (end is exclusive): the button would never show (CR666)
+        if (startHour === endHour) {
+            $startTime.add($endTime).addClass('fbcn-field-error');
+            $endTime.after('<div class="fbcn-time-error notice notice-error inline"><p>Start time and end time cannot be the same: the button would never show. For all day, use 00:00 to 24:00 (end of day).</p></div>');
+            return false;
+        }
+
         return true;
     }
 
