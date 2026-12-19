@@ -176,10 +176,13 @@
 
         // Explicitly reconstruct content to ensure order AND match frontend DOM structure
         // New Order: Icon + Text
+        // Fixed markup only; the button text is set with .text(). The saved text can hold
+        // entity-encoded tags that come back decoded from .val() (CR663, same as CR276).
         $preview.html(
             '<span class="dashicons dashicons-phone fbcn-button-icon"></span>' +
-            '<span class="fbcn-button-text">' + buttonText + '</span>'
+            '<span class="fbcn-button-text"></span>'
         );
+        $preview.find('.fbcn-button-text').text(buttonText);
 
         // Update Styles - MATCHING FRONTEND.CSS EXACTLY
         // frontend.css: .fbcn-call-button { display: inline-flex; ... }
