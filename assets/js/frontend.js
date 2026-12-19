@@ -34,6 +34,12 @@
             return;
         }
 
+        // A cached page can keep the button after hours (CR662): re-check the day/time
+        // schedule here and remove the button when the site is outside its window.
+        if (typeof fbcnSettings !== 'undefined' && isWithinSchedule(fbcnSettings.schedule, Date.now()) === false) {
+            $button.remove();
+            return;
+        }
 
         // Apply dynamic styles from PHP settings
         if (typeof fbcnSettings !== 'undefined') {
@@ -82,6 +88,83 @@
             // Add debug info to button
             addDebugInfo($button);
         }
+    }
+
+    /**
+     * Is the site inside its day/time schedule right now? (CR662)
+     *
+     * Same rules as ButtonRenderer::is_visible_today / is_visible_now: numeric weekday
+     * (CR660), hours after midnight in a wrapping window belong to the day it started
+     * (CR661), end exclusive with 24:00 = end of day (CR278).
+     *
+     * @return {boolean|null} null when there is no schedule or it can't be checked
+     *                        (the button is then left as the server rendered it)
+     */
+    function isWithinSchedule(schedule, nowMs) {
+        if (!schedule || !schedule.days) {
+            return null;
+        }
+        var start = Number(schedule.start);
+        var end = Number(schedule.end);
+        var local = siteLocalTime(schedule, nowMs);
+        if (isNaN(start) || isNaN(end) || !local) {
+            return null;
+        }
+
+        var dayKeys = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+        var days = [];
+        for (var k in schedule.days) {
+            if (Object.prototype.hasOwnProperty.call(schedule.days, k)) {
+                days.push(schedule.days[k]);
+            }
+        }
+
+        var day = local.day;
+        if (start > end && local.minutes < end) {
+            day = (day + 6) % 7;
+        }
+        if (days.indexOf(dayKeys[day]) === -1) {
+            return false;
+        }
+        if (start <= end) {
+            return local.minutes >= start && local.minutes < end;
+        }
+        return local.minutes >= start || local.minutes < end;
+    }
+
+    /**
+     * Weekday (0 = Sunday) and minutes since midnight in the site timezone
+     */
+    function siteLocalTime(schedule, nowMs) {
+        if (schedule.timezone && typeof Intl !== 'undefined' && Intl.DateTimeFormat) {
+            try {
+                var parts = new Intl.DateTimeFormat('en-US', {
+                    timeZone: schedule.timezone,
+                    weekday: 'short',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hourCycle: 'h23'
+                }).formatToParts(new Date(nowMs));
+                var map = {};
+                for (var i = 0; i < parts.length; i++) {
+                    map[parts[i].type] = parts[i].value;
+                }
+                var weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(map.weekday);
+                var hour = parseInt(map.hour, 10) % 24;
+                var minute = parseInt(map.minute, 10);
+                if (weekday !== -1 && !isNaN(hour) && !isNaN(minute)) {
+                    return { day: weekday, minutes: hour * 60 + minute };
+                }
+            } catch (e) {
+                // Unknown timezone name in this browser: fall back to the fixed offset
+            }
+        }
+        var offset = Number(schedule.offset);
+        if (schedule.offset === undefined || schedule.offset === null || isNaN(offset)) {
+            return null;
+        }
+        var shifted = new Date(nowMs + offset * 60000);
+        return { day: shifted.getUTCDay(), minutes: shifted.getUTCHours() * 60 + shifted.getUTCMinutes() };
     }
 
     /**

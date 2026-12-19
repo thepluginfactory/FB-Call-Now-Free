@@ -74,6 +74,7 @@ class ButtonRenderer {
         if (defined('FBCN_PRO_ACTIVE') && FBCN_PRO_ACTIVE) {
             $pro_settings = get_option('fbcn_pro_settings', Defaults::get_pro_settings());
             $script_data['deviceVisibility'] = $pro_settings['device_visibility'] ?? array('desktop', 'tablet', 'mobile');
+            $script_data['schedule'] = $this->get_schedule_script_data($pro_settings);
         } else {
              $script_data['deviceVisibility'] = array('desktop', 'tablet', 'mobile');
         }
@@ -279,6 +280,37 @@ class ButtonRenderer {
         return $is_visible;
     }
     
+    /**
+     * Day/time schedule for frontend.js (CR662)
+     *
+     * With full-page caching the PHP check above runs only when the page is cached, so a page
+     * cached inside the window keeps the button after hours. frontend.js re-checks this
+     * schedule on page load with the same rules (numeric weekday, CR660; hours after midnight
+     * belong to the day a wrapping window started, CR661; end exclusive, 24:00 = end of day,
+     * CR278) and removes the button when it is outside the window.
+     *
+     * @param array $pro_settings Pro settings array
+     * @return array days (day keys), start/end (minutes since midnight), timezone (site
+     *               timezone name or +HH:MM), offset (site UTC offset in minutes, fallback
+     *               for browsers that can't resolve the timezone name)
+     */
+    private function get_schedule_script_data($pro_settings) {
+        $all_days = array('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday');
+        $days_visible = isset($pro_settings['days_visible']) && is_array($pro_settings['days_visible'])
+            ? array_values($pro_settings['days_visible'])
+            : $all_days;
+
+        $timezone = function_exists('wp_timezone') ? wp_timezone() : new \DateTimeZone('UTC');
+
+        return array(
+            'days' => $days_visible,
+            'start' => $this->time_to_minutes($pro_settings['start_time'] ?? '00:00'),
+            'end' => $this->time_to_minutes($pro_settings['end_time'] ?? '24:00'),
+            'timezone' => $timezone->getName(),
+            'offset' => (int) ($timezone->getOffset(new \DateTime('now', $timezone)) / 60),
+        );
+    }
+
     /**
      * Convert time string (HH:MM) to minutes since midnight
      */
